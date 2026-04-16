@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>產品訂單試算系統</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#e8c86d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="訂單試算">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+:root{--bg:#0f0f13;--sf:#1a1a24;--sf2:#22222f;--bd:#2e2e3e;--ac:#e8c86d;--ac2:#7eb8f7;--ac3:#6ee7b7;--tx:#f0eff5;--tx2:#9997b0;--red:#f87171;--r:12px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Noto Sans TC',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--bd) 1px,transparent 1px),linear-gradient(90deg,var(--bd) 1px,transparent 1px);background-size:40px 40px;opacity:.3;pointer-events:none;z-index:0;}
+.page{display:none;position:relative;z-index:1;min-height:100vh;}
+.page.active{display:block;}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 40px;}
+header{display:flex;align-items:center;gap:14px;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--bd);}
+.logo{width:48px;height:48px;flex-shrink:0;border-radius:12px;overflow:hidden;}
+.logo img{width:100%;height:100%;object-fit:cover;display:block;}
+.htxt h1{font-size:20px;font-weight:700;}
+.htxt p{font-size:12px;color:var(--tx2);margin-top:2px;}
+.sync-bar{display:flex;align-items:center;gap:8px;padding:7px 13px;background:var(--sf);border:1px solid var(--bd);border-radius:8px;margin-bottom:14px;font-size:12px;color:var(--tx2);}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--ac3);flex-shrink:0;}
+.sdot.off{background:var(--tx2);}
+.sdot.spin{background:var(--ac);animation:pu 1s infinite;}
+@keyframes pu{0%,100%{opacity:1;}50%{opacity:.3;}}
+.promo-banner{display:flex;align-items:center;gap:12px;padding:13px 16px;margin-bottom:18px;background:#1a1a0a;border:1px solid var(--ac);border-radius:var(--r);cursor:pointer;transition:all .2s;}
+.promo-banner:hover{box-shadow:0 0 16px rgba(232,200,109,.18);}
+.pb-icon{font-size:24px;flex-shrink:0;}
+.pb-txt{flex:1;}
+.pb-title{font-size:15px;font-weight:700;color:var(--ac);}
+.pb-sub{font-size:12px;color:var(--tx2);margin-top:2px;}
+.pb-arr{font-size:24px;color:var(--ac);font-weight:900;}
+.layout{display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start;}
+@media(max-width:768px){.layout{grid-template-columns:1fr;}}
+.panel{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;}
+.ph{padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.pt{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--tx2);}
+.sw{position:relative;padding:12px 16px;border-bottom:1px solid var(--bd);}
+.sw input{width:100%;background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:8px 12px 8px 34px;color:var(--tx);font-size:13px;font-family:inherit;outline:none;transition:border-color .2s;}
+.sw input::placeholder{color:var(--tx2);}
+.sw input:focus{border-color:var(--ac);}
+.si{position:absolute;left:28px;top:50%;transform:translateY(-50%);color:var(--tx2);font-size:14px;pointer-events:none;}
+.cats{display:flex;gap:7px;padding:10px 16px;border-bottom:1px solid var(--bd);overflow-x:auto;scrollbar-width:none;}
+.cats::-webkit-scrollbar{display:none;}
+.cb{padding:4px 11px;border-radius:20px;border:1px solid var(--bd);background:transparent;color:var(--tx2);font-size:11px;font-family:inherit;cursor:pointer;white-space:nowrap;transition:all .2s;}
+.cb:hover{border-color:var(--ac);color:var(--ac);}
+.cb.on{background:var(--ac);border-color:var(--ac);color:#000;font-weight:600;}
+.pl{max-height:520px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--bd) transparent;}
+.pr{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--bd);transition:background .15s;cursor:pointer;}
+.pr:hover{background:var(--sf2);}
+.pr:last-child{border-bottom:none;}
+.pname{font-size:13px;font-weight:500;margin-bottom:6px;}
+.pmeta{display:flex;flex-direction:column;gap:4px;}
+.mrow{display:flex;gap:5px;flex-wrap:wrap;}
+.badge{padding:2px 7px;border-radius:4px;font-size:11px;font-weight:500;font-family:'DM Mono',monospace;}
+.bm{background:rgba(248,113,113,.18);color:#f87171;}
+.bo{background:rgba(232,200,109,.18);color:var(--ac);}
+.bp{background:rgba(126,184,247,.18);color:var(--ac2);}
+.bb{background:rgba(110,231,183,.18);color:var(--ac3);}
+.ab{width:30px;height:30px;border-radius:8px;background:var(--sf2);border:1px solid var(--bd);color:var(--ac);font-size:18px;cursor:pointer;display:grid;place-items:center;transition:all .2s;flex-shrink:0;}
+.ab:hover{background:var(--ac);color:#000;border-color:var(--ac);}
+.cp{position:sticky;top:20px;}
+.cl{max-height:280px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--bd) transparent;}
+.ce{padding:36px 16px;text-align:center;color:var(--tx2);font-size:13px;}
+.cei{font-size:32px;margin-bottom:8px;}
+.ci{padding:11px 16px;border-bottom:1px solid var(--bd);animation:si .2s ease;}
+@keyframes si{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:translateX(0)}}
+.cit{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:7px;}
+.cin{font-size:12px;font-weight:500;line-height:1.4;}
+.rb{background:none;border:none;color:var(--tx2);cursor:pointer;font-size:13px;padding:2px;transition:color .2s;flex-shrink:0;}
+.rb:hover{color:var(--red);}
+.cic{display:flex;align-items:center;justify-content:space-between;}
+.qc{display:flex;align-items:center;background:var(--sf2);border:1px solid var(--bd);border-radius:8px;overflow:hidden;}
+.qb{background:none;border:none;color:var(--tx);font-size:15px;cursor:pointer;width:28px;height:28px;display:grid;place-items:center;transition:background .15s;}
+.qb:hover{background:var(--bd);}
+.qi{width:40px;height:28px;background:var(--bg);border:none;border-left:1px solid var(--bd);border-right:1px solid var(--bd);color:var(--tx);font-family:'DM Mono',monospace;font-size:13px;font-weight:600;text-align:center;outline:none;padding:0;}
+.isub{font-family:'DM Mono',monospace;font-size:11px;color:var(--tx2);text-align:right;line-height:1.9;}
+.tots{padding:14px 16px;border-top:1px solid var(--bd);display:flex;flex-direction:column;gap:7px;}
+.tr{display:flex;justify-content:space-between;align-items:center;font-size:13px;}
+.tl{color:var(--tx2);}
+.tv{font-family:'DM Mono',monospace;font-weight:600;}
+.tvp{color:var(--ac);font-size:16px;}
+.tvp2{color:var(--tx2);}
+.tvpv{color:var(--ac2);}
+.tvbv{color:var(--ac3);}
+.tdiv{height:1px;background:var(--bd);margin:2px 0;}
+.cs{padding:12px 16px;border-top:1px solid var(--bd);display:flex;flex-direction:column;gap:9px;}
+.fl{font-size:11px;color:var(--tx2);margin-bottom:3px;text-transform:uppercase;letter-spacing:.5px;}
+.fi{width:100%;background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:8px 11px;color:var(--tx);font-size:13px;font-family:inherit;outline:none;transition:border-color .2s;}
+.fi:focus{border-color:var(--ac);}
+.fi::placeholder{color:var(--tx2);}
+select.fi{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239997b0' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:26px;cursor:pointer;}
+select.fi option{background:var(--sf2);}
+.acts{padding:12px 16px;display:flex;flex-direction:column;gap:8px;}
+.btn{width:100%;padding:10px;border-radius:8px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px;}
+.btp{background:var(--ac);border:none;color:#000;}
+.btp:hover{background:#f0d47a;transform:translateY(-1px);}
+.btp:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+.btg{background:transparent;border:1px solid var(--bd);color:var(--tx2);}
+.btg:hover{border-color:var(--red);color:var(--red);}
+.bsm{background:transparent;border:1px solid var(--bd);color:var(--tx2);font-size:11px;font-family:inherit;padding:4px 10px;border-radius:6px;cursor:pointer;transition:all .2s;white-space:nowrap;}
+.bsm:hover{border-color:var(--ac);color:var(--ac);}
+.bsm.del:hover{border-color:var(--red);color:var(--red);}
+.cbadge{background:var(--ac);color:#000;border-radius:20px;padding:2px 8px;font-size:11px;font-weight:700;}
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);z-index:100;display:none;place-items:center;padding:20px;}
+.mo.open{display:grid;}
+.md{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);width:100%;max-width:580px;max-height:88vh;overflow:hidden;display:flex;flex-direction:column;animation:mi .2s ease;}
+.md.sm{max-width:340px;}
+@keyframes mi{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+.mh{padding:14px 18px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;flex-shrink:0;}
+.mh h2{font-size:14px;font-weight:700;}
+.xb{background:none;border:none;color:var(--tx2);font-size:19px;cursor:pointer;width:28px;height:28px;display:grid;place-items:center;border-radius:6px;transition:all .2s;}
+.xb:hover{background:var(--sf2);color:var(--tx);}
+.mb{padding:14px 18px;overflow-y:auto;flex:1;}
+.mform{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px;padding:13px;background:var(--sf2);border-radius:8px;border:1px solid var(--bd);}
+.mform .full{grid-column:1/-1;}
+.exs{border-top:1px solid var(--bd);padding-top:12px;}
+.ext{font-size:11px;color:var(--tx2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:9px;}
+.exi{border:1px solid var(--bd);border-radius:8px;margin-bottom:7px;overflow:hidden;}
+.eit{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:9px 11px;}
+.ein{font-size:13px;font-weight:500;}
+.eim{font-size:11px;color:var(--tx2);font-family:'DM Mono',monospace;margin-top:2px;}
+.eia{display:flex;gap:5px;flex-shrink:0;}
+.ef{padding:11px;background:var(--sf2);border-top:1px solid var(--bd);display:none;grid-template-columns:1fr 1fr;gap:7px;}
+.ef.open{display:grid;}
+.ef .full{grid-column:1/-1;}
+.ebs{display:flex;gap:6px;}
+.popts{display:flex;flex-direction:column;}
+.popt{padding:14px 18px;border-bottom:1px solid var(--bd);cursor:pointer;display:flex;align-items:center;gap:11px;transition:background .15s;}
+.popt:last-child{border-bottom:none;}
+.popt:hover{background:var(--sf2);}
+.poi{font-size:21px;flex-shrink:0;}
+.pot{font-size:14px;font-weight:600;}
+.pod{font-size:12px;color:var(--tx2);margin-top:2px;}
+.pwb{padding:22px 18px;display:flex;flex-direction:column;gap:13px;}
+.pwb p{font-size:13px;color:var(--tx2);}
+.pwi{width:100%;background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:10px 14px;color:var(--tx);font-size:16px;font-family:'DM Mono',monospace;letter-spacing:4px;outline:none;transition:border-color .2s;text-align:center;}
+.pwi:focus{border-color:var(--ac);}
+.pwe{font-size:12px;color:var(--red);text-align:center;display:none;}
+.toast{position:fixed;bottom:22px;right:22px;background:var(--sf2);border:1px solid var(--bd);border-radius:10px;padding:11px 16px;font-size:13px;z-index:200;transform:translateY(70px);opacity:0;transition:all .3s;}
+.toast.show{transform:translateY(0);opacity:1;}
+.ppg-header{display:flex;align-items:center;gap:13px;padding:18px 16px 14px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:var(--bg);z-index:10;}
+.back{background:none;border:none;color:var(--ac);font-size:24px;cursor:pointer;padding:4px 8px;border-radius:6px;line-height:1;}
+.back:hover{background:var(--sf);}
+.ppt{font-size:17px;font-weight:700;}
+.pps{font-size:12px;color:var(--tx2);margin-top:2px;}
+.plist{padding:14px;display:flex;flex-direction:column;gap:14px;max-width:700px;margin:0 auto;}
+.pcard{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden;}
+.pch{padding:11px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--bd);}
+.pct{font-size:14px;font-weight:700;}
+.pcimgw{position:relative;cursor:pointer;}
+.pcimgw img{width:100%;display:block;max-height:300px;object-fit:contain;background:#111;}
+.pcimgw:hover .ov{opacity:1;}
+.ov{position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;font-size:13px;font-weight:600;color:white;}
+.pcf{padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:9px;}
+.pcd{font-size:11px;color:var(--tx2);}
+.dlb{background:var(--ac);border:none;color:#000;font-size:12px;font-weight:700;font-family:inherit;padding:6px 13px;border-radius:6px;cursor:pointer;display:flex;align-items:center;gap:4px;}
+.dlb:hover{background:#f0d47a;}
+.pe{padding:56px 20px;text-align:center;color:var(--tx2);font-size:13px;}
+.pei{font-size:38px;margin-bottom:9px;}
+.upa{border:2px dashed var(--bd);border-radius:8px;padding:20px;text-align:center;cursor:pointer;transition:border-color .2s;}
+.upa:hover{border-color:var(--ac);}
+.upa input{display:none;}
+.uppr{max-width:100%;border-radius:8px;margin-top:9px;display:none;}
+.nr{padding:36px 16px;text-align:center;color:var(--tx2);font-size:13px;}
+
+/* Order preview page */
+.order-pg-header{display:flex;align-items:center;gap:13px;padding:16px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:var(--bg);z-index:10;}
+.order-pg-body{padding:16px;max-width:700px;margin:0 auto;}
+.order-card{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.2);}
+.o-hd{background:#1a1a24;padding:20px 22px;}
+.o-hdt{font-size:22px;font-weight:900;color:#e8c86d;margin-bottom:6px;}
+.o-hdm{font-size:13px;color:#9997b0;}
+.o-hdm span{margin-right:16px;}
+.o-note{margin:12px 22px 0;background:#f8f9fa;border-left:3px solid #e8c86d;padding:9px 12px;border-radius:0 8px 8px 0;font-size:13px;color:#555;}
+.o-table{width:100%;border-collapse:collapse;}
+.o-table thead tr{background:#1a1a24;}
+.o-table th{padding:9px 10px;text-align:left;font-size:11px;font-weight:700;color:#e8c86d;letter-spacing:.5px;white-space:nowrap;}
+.o-table td{padding:9px 10px;font-size:12px;border-bottom:1px solid #eee;vertical-align:middle;color:#2c2c3e;}
+.o-table tr:nth-child(even) td{background:#f8f9fb;}
+.o-ft{padding:16px 22px;background:#1a1a24;}
+.o-tr{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.o-tl{font-size:13px;color:#9997b0;}
+.o-tv{font-family:'DM Mono',monospace;font-weight:700;}
+.o-tv.ac{font-size:18px;color:#e8c86d;}
+.o-tv.mu{font-size:13px;color:#9997b0;text-decoration:line-through;}
+.o-tv.pv{font-size:14px;color:#7eb8f7;}
+.o-tv.bv{font-size:14px;color:#6ee7b7;}
+.o-tdiv{height:1px;background:#2e2e3e;margin:7px 0 11px;}
+.o-ftr{padding:10px 22px;font-size:11px;color:#aaa;text-align:center;background:#f8f9fb;}
+
+/* Exit warning modal */
+.exit-mo{position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(6px);z-index:200;display:none;place-items:center;padding:24px;}
+.exit-mo.open{display:grid;}
+.exit-card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);width:100%;max-width:320px;overflow:hidden;animation:mi .2s ease;}
+.exit-icon{font-size:40px;text-align:center;padding:24px 20px 8px;}
+.exit-title{font-size:16px;font-weight:700;text-align:center;padding:0 20px 8px;line-height:1.5;}
+.exit-sub{font-size:13px;color:var(--tx2);text-align:center;padding:0 20px 20px;line-height:1.7;}
+.exit-btns{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--bd);}
+.exit-btn{padding:14px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;border:none;transition:background .15s;text-align:center;}
+.exit-btn.back{background:var(--sf2);color:var(--tx);border-right:1px solid var(--bd);}
+.exit-btn.back:hover{background:var(--bd);}
+.exit-btn.quit{background:transparent;color:var(--red);}
+.exit-btn.quit:hover{background:rgba(248,113,113,.1);}
+</style>
+</head>
+<body>
+
+<div class="page active" id="pg-main">
+<div class="wrap">
+  <header>
+    <div class="logo"><img src="/icon-192.png" alt="logo" onerror="this.style.display='none'"></div>
+    <div class="htxt"><h1>產品訂單試算系統</h1><p>選擇產品，即時計算總價 · PV · BV</p></div>
+  </header>
+  <div class="sync-bar"><span class="sdot spin" id="sdot"></span><span id="stxt">載入中…</span></div>
+  <div class="layout">
+    <div class="panel">
+      <div class="ph"><span class="pt">產品目錄</span></div>
+      <div class="sw"><span class="si">🔍</span><input type="text" id="srch" placeholder="搜尋產品名稱…" oninput="renderProds()"></div>
+      <div class="cats" id="cats"></div>
+      <div class="pl" id="pl"></div>
+    </div>
+    <div class="cp">
+      <div class="panel">
+        <div class="ph"><span class="pt">購物清單</span><span class="cbadge" id="cnt">0</span></div>
+        <div class="cl" id="cl"><div class="ce"><div class="cei">🛒</div>點擊左側產品加入清單</div></div>
+        <div class="tots" id="tots" style="display:none">
+          <div class="tr"><span class="tl">💙 會員總金額</span><span class="tv tvp" id="tMember">NT$0</span></div>
+          <div class="tr"><span class="tl">🏷️ 原價總金額</span><span class="tv tvp2" id="tOrig">NT$0</span></div>
+          <div class="tdiv"></div>
+          <div class="tr"><span class="tl">🔵 總 PV</span><span class="tv tvpv" id="tPV">0</span></div>
+          <div class="tr"><span class="tl">🟢 總 BV</span><span class="tv tvbv" id="tBV">0</span></div>
+        </div>
+        <div class="cs">
+          <div><div class="fl">客戶姓名</div><input class="fi" id="cname" type="text" placeholder="輸入客戶姓名"></div>
+          <div><div class="fl">備註</div><input class="fi" id="cnote" type="text" placeholder="選填備註"></div>
+        </div>
+        <div class="acts">
+          <button class="btn btp" id="expBtn" onclick="openPM()" disabled>📄 輸出訂單</button>
+          <button class="btn btg" onclick="clrCart()">🗑 清空清單</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- Order preview page -->
+<div class="page" id="pg-order">
+  <div class="order-pg-header">
+    <button class="back" onclick="goMain()">‹</button>
+    <div style="flex:1"><div class="ppt">訂單明細</div></div>
+    <button class="dlb" onclick="downloadOrderImg()">⬇ 下載圖片</button>
+  </div>
+  <div class="order-pg-body">
+    <div class="order-card" id="orderCard"></div>
+  </div>
+</div>
+
+<!-- Exit warning modal -->
+<div class="exit-mo" id="exitMo">
+  <div class="exit-card">
+    <div class="exit-icon">⚠️</div>
+    <div class="exit-title">本程式無暫存功能</div>
+    <div class="exit-sub">請確認訂單已輸出或購物車已清空後再退出</div>
+    <div class="exit-btns" style="grid-template-columns:1fr">
+      <button class="exit-btn back" style="border-right:none" onclick="closeExitMo()">← 返回</button>
+    </div>
+  </div>
+</div>
+
+<!-- Password modal -->
+<div class="mo" id="pwMo">
+  <div class="md sm">
+    <div class="mh"><h2>🔐 請輸入管理密碼</h2><button class="xb" onclick="closePw()">✕</button></div>
+    <div class="pwb">
+      <p>此功能僅限管理員使用</p>
+      <input class="pwi" type="password" id="pwIn" placeholder="••••••" maxlength="20" onkeydown="if(event.key==='Enter')chkPw()">
+      <div class="pwe" id="pwe">密碼錯誤，請再試一次</div>
+      <button class="btn btp" onclick="chkPw()">確認</button>
+    </div>
+  </div>
+</div>
+
+<!-- Price type modal -->
+<div class="mo" id="ptMo">
+  <div class="md sm">
+    <div class="mh"><h2>選擇訂單顯示價格</h2><button class="xb" onclick="closePM()">✕</button></div>
+    <div class="popts">
+      <div class="popt" onclick="genOrder('member')"><span class="poi">💙</span><div><div class="pot">只顯示會員價</div><div class="pod">訂單只呈現會員優惠價格</div></div></div>
+      <div class="popt" onclick="genOrder('original')"><span class="poi">🏷️</span><div><div class="pot">只顯示原價</div><div class="pod">訂單只呈現原始售價</div></div></div>
+      <div class="popt" onclick="genOrder('both')"><span class="poi">📋</span><div><div class="pot">兩個都顯示</div><div class="pod">同時顯示原價與會員價</div></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_CATS=['外調理','內調理','精油','BotanicO+葆黛綠萪','芳療系列','洗沐系列','家用清潔','配件'];
+let CATS=JSON.parse(localStorage.getItem('cats_v1')||JSON.stringify(DEFAULT_CATS));
+function saveCats(){localStorage.setItem('cats_v1',JSON.stringify(CATS));}
+
+function buildCatOptions(selected=''){
+  return `<option value="">選擇分類</option>`+
+    CATS.map(c=>`<option ${c===selected?'selected':''}>${c}</option>`).join('')+
+    `<option value="__add__">＋ 新增分類…</option>`;
+}
+
+function handleCatSelect(sel, selId){
+  if(sel.value==='__add__'){
+    const name=prompt('請輸入新分類名稱：','');
+    if(name && name.trim()){
+      const trimmed=name.trim();
+      if(!CATS.includes(trimmed)){
+        CATS.push(trimmed);
+        saveCats();
+        toast('分類「'+trimmed+'」已新增 ✓');
+      }
+      // Re-render select with new value selected
+      sel.innerHTML=buildCatOptions(trimmed).replace('__add__','__add__');
+      sel.value=trimmed;
+      // Refresh all cat selects in modal
+      refreshCatSelects(selId, trimmed);
+    } else {
+      sel.value='';
+    }
+  }
+}
+
+function refreshCatSelects(exceptId, selectedCat){
+  // Refresh the add-product select
+  const nCt=document.getElementById('nCt');
+  if(nCt && nCt.id!==exceptId){
+    const cur=nCt.value;
+    nCt.innerHTML=buildCatOptions(cur==='__add__'?'':cur);
+  }
+  if(document.getElementById('nCt') && document.getElementById('nCt').id===exceptId){
+    document.getElementById('nCt').innerHTML=buildCatOptions(selectedCat);
+    document.getElementById('nCt').value=selectedCat;
+  }
+  // Also refresh renderCats for product browsing
+  renderCats();
+}
+
+function initCatSelects(){
+  const nCt=document.getElementById('nCt');
+  if(nCt) nCt.innerHTML=buildCatOptions();
+}
+const SHEET_ID='1H8Wf9erGpBg_DNoLRj1JZkmQ3_1I1Q_qPdRtVT9I19U';
+const ADMIN_PW='melilea2024';
+
+const DEF=[
+  {id:1,name:'膠原蛋白飲',mp:2280,op:2580,pv:28,bv:23.0,cat:'外調理'},
+  {id:2,name:'玻尿酸保濕精華',mp:1980,op:2380,pv:24,bv:20.0,cat:'外調理'},
+  {id:3,name:'超級膳食纖維',mp:1280,op:1580,pv:15,bv:12.5,cat:'內調理'},
+  {id:4,name:'益生菌膠囊',mp:1380,op:1680,pv:18,bv:14.0,cat:'內調理'},
+  {id:5,name:'薰衣草精油',mp:980,op:1280,pv:11,bv:9.5,cat:'精油'},
+  {id:6,name:'天然洗碗精',mp:380,op:480,pv:4,bv:3.5,cat:'家用清潔'},
+  {id:7,name:'控油潔面乳',mp:680,op:880,pv:8,bv:6.5,cat:'洗沐系列'},
+];
+
+let prods=JSON.parse(localStorage.getItem('prods_v3')||JSON.stringify(DEF));
+let promos=JSON.parse(localStorage.getItem('promos_v1')||'[]');
+let cart={};
+let actCat='全部';
+let nid=prods.length?Math.max(...prods.map(p=>p.id))+1:1;
+let npid=promos.length?Math.max(...promos.map(p=>p.id),0)+1:1;
+let pwTgt='';
+
+function r1(n){return Math.round(n*10)/10;}
+function saveProd(){localStorage.setItem('prods_v3',JSON.stringify(prods));}
+function savePromo(){localStorage.setItem('promos_v1',JSON.stringify(promos));}
+
+async function sync(){
+  // Show cached data immediately, then sync in background
+  if(prods.length){
+    setSS('on','上次已同步 '+prods.length+' 項產品');
+    renderCats();renderProds();
+  }
+  // Background sync
+  try{
+    const url=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=products&cachebust=${Date.now()}`;
+    const r=await fetch(url);
+    if(!r.ok) throw new Error();
+    const txt=await r.text();
+    const json=JSON.parse(txt.replace(/^[^{]*{/,'{').replace(/}[^}]*$/,'}'));
+    const cols=json.table.cols.map(c=>c.label);
+    const newProds=json.table.rows.map((row,i)=>{
+      const get=col=>{
+        const idx=cols.indexOf(col);
+        return idx>=0&&row.c[idx]&&row.c[idx].v!=null?String(row.c[idx].v):'';
+      };
+      return {
+        id:i+1,
+        name:get('產品名稱'),
+        mp:parseFloat(get('會員價'))||0,
+        op:parseFloat(get('原價'))||0,
+        pv:parseFloat(get('PV'))||0,
+        bv:parseFloat(get('BV'))||0,
+        cat:get('分類')||'其他'
+      };
+    }).filter(p=>p.name);
+    if(newProds.length){
+      prods=newProds;
+      nid=prods.length+1;
+      saveProd();
+      CATS=[...new Set(prods.map(p=>p.cat).filter(Boolean))];
+      saveCats();
+      setSS('on','已同步 '+prods.length+' 項產品');
+      renderCats();renderProds();
+    }
+  }catch(e){
+    if(!prods.length) setSS('off','無法連線，使用本機資料');
+  }
+}
+
+// Parse CSV text to 2D array
+function parseCSV(txt){
+  const rows=[];
+  const lines=txt.split('\n');
+  for(const line of lines){
+    if(!line.trim()) continue;
+    const row=[];
+    let cur='',inQ=false;
+    for(let i=0;i<line.length;i++){
+      const ch=line[i];
+      if(ch==='"'){inQ=!inQ;}
+      else if(ch===','&&!inQ){row.push(cur.trim());cur='';}
+      else{cur+=ch;}
+    }
+    row.push(cur.trim());
+    rows.push(row);
+  }
+  return rows;
+}
+
+// Convert Google Drive share link to direct image URL
+function convertDriveUrl(url){
+  if(!url) return '';
+  // Handle /file/d/ID/view format
+  const m1=url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if(m1) return `https://drive.google.com/uc?export=view&id=${m1[1]}`;
+  // Handle id= format
+  const m2=url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if(m2) return `https://drive.google.com/uc?export=view&id=${m2[1]}`;
+  return url;
+}
+
+function setSS(s,m){
+  const d=document.getElementById('sdot'),t=document.getElementById('stxt');
+  d.className='sdot'+(s==='off'?' off':s==='spin'?' spin':'');
+  t.textContent=m;
+}
+
+function goPromo(){document.getElementById('pg-main').classList.remove('active');document.getElementById('pg-promo').classList.add('active');window.scrollTo(0,0);renderPromos();}
+function goMain(){
+  document.getElementById('pg-promo').classList.remove('active');
+  document.getElementById('pg-order').classList.remove('active');
+  document.getElementById('pg-main').classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// Exit warning
+function showExitMo(){document.getElementById('exitMo').classList.add('open');}
+function closeExitMo(){document.getElementById('exitMo').classList.remove('open');}
+function confirmExit(){
+  cart={};
+  renderCart();
+  closeExitMo();
+  document.getElementById('pg-promo').classList.remove('active');
+  document.getElementById('pg-order').classList.remove('active');
+  document.getElementById('pg-main').classList.add('active');
+  window.scrollTo(0,0);
+  toast('已清空清單');
+}
+
+function askPw(t){pwTgt=t;document.getElementById('pwIn').value='';document.getElementById('pwe').style.display='none';document.getElementById('pwMo').classList.add('open');setTimeout(()=>document.getElementById('pwIn').focus(),150);}
+function closePw(){document.getElementById('pwMo').classList.remove('open');}
+function chkPw(){
+  if(document.getElementById('pwIn').value===ADMIN_PW){
+    closePw();
+    if(pwTgt==='manage')openMg();
+    if(pwTgt==='promo')openPmMo();
+  }else{
+    document.getElementById('pwe').style.display='block';
+    document.getElementById('pwIn').value='';
+    document.getElementById('pwIn').focus();
+  }
+}
+
+function renderCats(){
+  const used=CATS.filter(c=>prods.some(p=>p.cat===c));
+  document.getElementById('cats').innerHTML=['全部',...used].map(c=>
+    `<button class="cb ${c===actCat?'on':''}" onclick="setCat('${c}')">${c}</button>`
+  ).join('');
+}
+function setCat(c){actCat=c;renderCats();renderProds();}
+
+function renderProds(){
+  const q=document.getElementById('srch').value.toLowerCase();
+  const list=prods.filter(p=>(actCat==='全部'||p.cat===actCat)&&(!q||p.name.toLowerCase().includes(q)));
+  document.getElementById('pl').innerHTML=list.length?list.map(p=>`
+    <div class="pr" onclick="addCart(${p.id})">
+      <div>
+        <div class="pname">${p.name}</div>
+        <div class="pmeta">
+          <div class="mrow"><span class="badge bm">會員 NT$${p.mp.toLocaleString()}</span><span class="badge bo">原價 NT$${p.op.toLocaleString()}</span></div>
+          <div class="mrow"><span class="badge bp">PV ${p.pv}</span><span class="badge bb">BV ${p.bv}</span></div>
+        </div>
+      </div>
+      <button class="ab" onclick="event.stopPropagation();addCart(${p.id})">+</button>
+    </div>`).join(''):'<div class="nr">🔍 找不到符合的產品</div>';
+}
+
+function addCart(id){cart[id]=(cart[id]||0)+1;renderCart();toast('已加入清單 ✓');}
+function rmCart(id){delete cart[id];renderCart();}
+function chgQty(id,d){
+  const inp=document.getElementById('qi-'+id);
+  let v=parseInt(inp?inp.value:cart[id]||0)+d;
+  v=Math.max(0,v);
+  if(v===0){delete cart[id];}else{cart[id]=v;if(inp)inp.value=v;}
+  renderCart();
+}
+function inpQty(id){
+  const v=Math.max(0,parseInt(document.getElementById('qi-'+id).value)||0);
+  if(v===0){delete cart[id];}else{cart[id]=v;}
+  updateTotals();
+}
+function clrCart(){if(!Object.keys(cart).length)return;if(confirm('確定要清空清單嗎？')){cart={};renderCart();}}
+
+function renderCart(){
+  const items=Object.entries(cart);
+  document.getElementById('cnt').textContent=items.reduce((s,[,q])=>s+q,0);
+  if(!items.length){
+    document.getElementById('cl').innerHTML='<div class="ce"><div class="cei">🛒</div>點擊左側產品加入清單</div>';
+    document.getElementById('tots').style.display='none';
+    document.getElementById('expBtn').disabled=true;
+    return;
+  }
+  document.getElementById('cl').innerHTML=items.map(([id,qty])=>{
+    const p=prods.find(x=>x.id==id);if(!p)return'';
+    return `<div class="ci">
+      <div class="cit"><div class="cin">${p.name}</div><button class="rb" onclick="rmCart(${id})">✕</button></div>
+      <div class="cic">
+        <div class="qc">
+          <button class="qb" onclick="chgQty(${id},-1)">−</button>
+          <input class="qi" id="qi-${id}" type="number" value="${qty}" min="0" onchange="inpQty(${id})" onclick="this.select()">
+          <button class="qb" onclick="chgQty(${id},1)">+</button>
+        </div>
+        <div class="isub">
+          <span style="color:#f87171">會員 NT$${(p.mp*qty).toLocaleString()}</span><br>
+          <span>原價 NT$${(p.op*qty).toLocaleString()}</span><br>
+          <span style="color:var(--ac2)">PV ${r1(p.pv*qty)}</span>·<span style="color:var(--ac3)">BV ${r1(p.bv*qty)}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  updateTotals();
+  document.getElementById('tots').style.display='flex';
+  document.getElementById('expBtn').disabled=false;
+}
+
+function updateTotals(){
+  let tm=0,to=0,tp=0,tb=0;
+  Object.entries(cart).forEach(([id,qty])=>{
+    const p=prods.find(x=>x.id==id);if(!p)return;
+    tm+=p.mp*qty;to+=p.op*qty;tp+=p.pv*qty;tb+=p.bv*qty;
+  });
+  document.getElementById('tMember').textContent='NT$'+tm.toLocaleString();
+  document.getElementById('tOrig').textContent='NT$'+to.toLocaleString();
+  document.getElementById('tPV').textContent=r1(tp);
+  document.getElementById('tBV').textContent=r1(tb);
+}
+
+function openPM(){document.getElementById('ptMo').classList.add('open');}
+function closePM(){document.getElementById('ptMo').classList.remove('open');}
+
+function genOrder(type){
+  closePM();
+  const name=document.getElementById('cname').value||'客戶';
+  const note=document.getElementById('cnote').value;
+  const date=new Date().toLocaleDateString('zh-TW');
+  let tm=0,to=0,tp=0,tb=0;
+  const rows=Object.entries(cart).map(([id,qty])=>{
+    const p=prods.find(x=>x.id==id);if(!p)return'';
+    tm+=p.mp*qty;to+=p.op*qty;tp+=p.pv*qty;tb+=p.bv*qty;
+    let pc,sc;
+    if(type==='member'){pc=`<td>NT$${p.mp.toLocaleString()}</td>`;sc=`<td>NT$${(p.mp*qty).toLocaleString()}</td>`;}
+    else if(type==='original'){pc=`<td>NT$${p.op.toLocaleString()}</td>`;sc=`<td>NT$${(p.op*qty).toLocaleString()}</td>`;}
+    else{pc=`<td><b style="color:#c0392b">NT$${p.mp.toLocaleString()}</b><br><s style="color:#888;font-size:11px">NT$${p.op.toLocaleString()}</s></td>`;sc=`<td><b style="color:#c0392b">NT$${(p.mp*qty).toLocaleString()}</b><br><span style="color:#888;font-size:11px">NT$${(p.op*qty).toLocaleString()}</span></td>`;}
+    return`<tr><td style="color:#2c2c3e">${p.name}</td>${pc}<td style="text-align:center;color:#2c2c3e">${qty}</td>${sc}<td style="text-align:center"><span style="color:#2471a3">${r1(p.pv*qty)}</span><br><span style="color:#1e8449">${r1(p.bv*qty)}</span></td></tr>`;
+  }).join('');
+  const ph=type==='both'?'<th>原價/會員價</th>':'<th>單價</th>';
+  let totHtml='';
+  if(type==='member') totHtml=`<div class="o-tr"><span class="o-tl">💰 總金額</span><span class="o-tv ac">NT$${tm.toLocaleString()}</span></div>`;
+  else if(type==='original') totHtml=`<div class="o-tr"><span class="o-tl">💰 總金額</span><span class="o-tv ac">NT$${to.toLocaleString()}</span></div>`;
+  else totHtml=`<div class="o-tr"><span class="o-tl">💙 會員總金額</span><span class="o-tv ac">NT$${tm.toLocaleString()}</span></div><div class="o-tr"><span class="o-tl">🏷️ 原價總金額</span><span class="o-tv mu">NT$${to.toLocaleString()}</span></div>`;
+
+  document.getElementById('orderCard').innerHTML=`
+    <div class="o-hd">
+      <div class="o-hdt">訂單明細</div>
+      <div class="o-hdm"><span>👤 ${name}</span><span>📅 ${date}</span></div>
+    </div>
+    ${note?`<div class="o-note">📝 備註：${note}</div>`:''}
+    <table class="o-table">
+      <thead><tr><th>產品名稱</th>${ph}<th>數量</th><th>小計</th><th>PV/BV</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="o-ft">
+      ${totHtml}
+      <div class="o-tdiv"></div>
+      <div class="o-tr"><span class="o-tl">🔵 總 PV</span><span class="o-tv pv">${r1(tp)}</span></div>
+      <div class="o-tr"><span class="o-tl">🟢 總 BV</span><span class="o-tv bv">${r1(tb)}</span></div>
+    </div>
+    <div class="o-ftr">由訂單試算系統產生，僅供參考</div>`;
+
+  document.getElementById('pg-main').classList.remove('active');
+  document.getElementById('pg-promo').classList.remove('active');
+  document.getElementById('pg-order').classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function openMg(){document.getElementById('mgMo').classList.add('open');initCatSelects();renderMgList();}
+function closeMg(){document.getElementById('mgMo').classList.remove('open');}
+function renderMgList(){
+  document.getElementById('mgList').innerHTML=prods.map(p=>`
+    <div class="exi">
+      <div class="eit">
+        <div><div class="ein">${p.name}<span style="font-size:11px;color:var(--tx2)"> [${p.cat}]</span></div><div class="eim">會員 NT$${p.mp}・原價 NT$${p.op}・PV ${p.pv}・BV ${p.bv}</div></div>
+        <div class="eia"><button class="bsm" onclick="togEdit(${p.id})">✏️</button><button class="bsm del" onclick="delProd(${p.id})">🗑</button></div>
+      </div>
+      <div class="ef" id="ef-${p.id}">
+        <div class="full"><div class="fl">名稱</div><input class="fi" id="en-${p.id}" value="${p.name}"></div>
+        <div class="full"><div class="fl">分類</div><select class="fi" id="ec-${p.id}" onchange="handleCatSelect(this,'ec-${p.id}')">${buildCatOptions(p.cat)}</select></div>
+        <div><div class="fl">會員價</div><input class="fi" id="em-${p.id}" type="number" value="${p.mp}"></div>
+        <div><div class="fl">原價</div><input class="fi" id="ep-${p.id}" type="number" value="${p.op}"></div>
+        <div><div class="fl">PV</div><input class="fi" id="epv-${p.id}" type="number" value="${p.pv}"></div>
+        <div><div class="fl">BV</div><input class="fi" id="ebv-${p.id}" type="number" value="${p.bv}"></div>
+        <div class="full ebs">
+          <button class="btn btp" style="flex:1" onclick="saveEdit(${p.id})">✓ 儲存</button>
+          <button class="btn btg" style="flex:1" onclick="togEdit(${p.id})">取消</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function togEdit(id){document.getElementById('ef-'+id).classList.toggle('open');}
+function saveEdit(id){
+  const p=prods.find(x=>x.id===id);if(!p)return;
+  p.name=document.getElementById('en-'+id).value.trim();
+  p.cat=document.getElementById('ec-'+id).value;
+  p.mp=parseFloat(document.getElementById('em-'+id).value)||0;
+  p.op=parseFloat(document.getElementById('ep-'+id).value)||0;
+  p.pv=parseFloat(document.getElementById('epv-'+id).value)||0;
+  p.bv=parseFloat(document.getElementById('ebv-'+id).value)||0;
+  saveProd();renderMgList();renderCats();renderProds();renderCart();toast('已儲存 ✓');
+}
+function addProd(){
+  const nm=document.getElementById('nNm').value.trim();
+  const ct=document.getElementById('nCt').value;
+  const mp=parseFloat(document.getElementById('nMp').value);
+  const op=parseFloat(document.getElementById('nOp').value);
+  const pv=parseFloat(document.getElementById('nPv').value);
+  const bv=parseFloat(document.getElementById('nBv').value);
+  if(!nm||!ct||isNaN(mp)||isNaN(op)||isNaN(pv)||isNaN(bv)){toast('請填寫所有欄位 ⚠️');return;}
+  prods.push({id:nid++,name:nm,mp,op,pv,bv,cat:ct});
+  saveProd();
+  ['nNm','nMp','nOp','nPv','nBv'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('nCt').value='';
+  renderMgList();renderCats();renderProds();toast('產品已新增 ✓');
+}
+function delProd(id){
+  if(!confirm('確定刪除此產品？'))return;
+  prods=prods.filter(p=>p.id!==id);delete cart[id];
+  saveProd();renderMgList();renderCats();renderProds();renderCart();
+}
+
+function renderPromos(){
+  const el=document.getElementById('plist');
+  if(!promos.length){
+    el.innerHTML='<div class="pe"><div class="pei">🎉</div>目前沒有活動公告<br><span style="font-size:12px;color:var(--tx2);margin-top:8px;display:block">請確認網路連線後重新整理</span></div>';
+    return;
+  }
+  el.innerHTML=promos.map(p=>`
+    <div class="pcard">
+      <div class="pch"><span class="pct">${p.title}</span></div>
+      <div class="pcimgw" onclick="dlImg(${p.id})">
+        <img src="${p.img}" alt="${p.title}" loading="lazy" onerror="this.parentElement.innerHTML='<div style=padding:40px;text-align:center;color:#666>圖片載入失敗</div>'">
+        <div class="ov">⬇ 點擊儲存圖片</div>
+      </div>
+      <div class="pcf">
+        <button class="dlb" onclick="dlImg(${p.id})">⬇ 下載圖片</button>
+      </div>
+    </div>`).join('');
+}
+function dlImg(id){
+  const p=promos.find(x=>x.id==id);if(!p)return;
+  const a=document.createElement('a');a.href=p.img;a.download=p.title+'.jpg';a.click();
+}
+function openPmMo(){document.getElementById('pmMo').classList.add('open');renderPmList();}
+function closePmMo(){document.getElementById('pmMo').classList.remove('open');}
+function renderPmList(){
+  document.getElementById('pmList').innerHTML=promos.length?promos.map(p=>`
+    <div class="exi"><div class="eit">
+      <div><div class="ein">${p.title}</div><div class="eim">${p.date}</div></div>
+      <div class="eia"><button class="bsm del" onclick="delPromo(${p.id})">🗑 刪除</button></div>
+    </div></div>`).join(''):'<div style="color:var(--tx2);font-size:13px;padding:8px 0">目前沒有活動</div>';
+}
+function prevImg(inp){
+  const f=inp.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{const i=document.getElementById('pmPrev');i.src=e.target.result;i.style.display='block';};
+  r.readAsDataURL(f);
+}
+function addPromo(){
+  const title=document.getElementById('pmTitle').value.trim();
+  const img=document.getElementById('pmPrev');
+  if(!title){toast('請填寫活動標題 ⚠️');return;}
+  if(!img.src||img.style.display==='none'){toast('請選擇活動圖片 ⚠️');return;}
+  if(promos.length>=15){toast('最多只能有 15 個活動 ⚠️');return;}
+  promos.push({id:npid++,title,img:img.src,date:new Date().toLocaleDateString('zh-TW')});
+  savePromo();
+  document.getElementById('pmTitle').value='';img.src='';img.style.display='none';
+  document.getElementById('pmImg').value='';
+  renderPmList();renderPromos();toast('活動已新增 ✓');
+}
+function delPromo(id){
+  if(!confirm('確定刪除此活動？'))return;
+  promos=promos.filter(p=>p.id!==id);savePromo();renderPmList();renderPromos();
+}
+
+function toast(m){
+  const t=document.getElementById('toast');
+  t.textContent=m;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+['pwMo','mgMo','ptMo','pmMo'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});
+});
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
+
+// 下載訂單圖片
+async function downloadOrderImg(){
+  const btn = document.querySelector('.order-pg-header .dlb');
+  btn.textContent = '⏳ 產生中…';
+  btn.disabled = true;
+  try {
+    const el = document.getElementById('orderCard');
+    const canvas = await html2canvas(el, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#ffffff',
+      logging: false,
+    });
+    const link = document.createElement('a');
+    const name = document.getElementById('cname').value || '客戶';
+    const date = new Date().toLocaleDateString('zh-TW').replace(/\//g,'-');
+    link.download = `訂單_${name}_${date}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    btn.textContent = '✓ 已下載';
+    setTimeout(()=>{ btn.textContent='⬇ 下載圖片'; btn.disabled=false; }, 2000);
+  } catch(e) {
+    btn.textContent = '⬇ 下載圖片';
+    btn.disabled = false;
+    toast('下載失敗，請截圖儲存 ⚠️');
+  }
+}
+
+// 偵測手機返回鍵 / 關閉 app
+window.addEventListener('popstate', function(e){
+  const main = document.getElementById('pg-main');
+  if(main.classList.contains('active') && Object.keys(cart).length > 0){
+    e.preventDefault();
+    showExitMo();
+    history.pushState(null,'',location.href);
+  }
+});
+history.pushState(null,'',location.href);
+
+// 偵測瀏覽器關閉/離開（桌機用）
+window.addEventListener('beforeunload', function(e){
+  if(Object.keys(cart).length > 0){
+    e.preventDefault();
+    e.returnValue='';
+  }
+});
+
+renderCats();renderProds();renderCart();sync();
+</script>
+</body>
+</html>
