@@ -218,7 +218,7 @@ select.fi option{background:var(--sf2);}
     <div class="logo"><img src="/icon-192.png" alt="logo" onerror="this.style.display='none'"></div>
     <div class="htxt"><h1>產品訂單試算系統</h1><p>選擇產品，即時計算總價 · PV · BV</p></div>
   </header>
-  <div class="sync-bar"><span class="sdot spin" id="sdot"></span><span id="stxt">載入中…</span></div>
+  <div class="sync-bar" id="syncBar" style="display:none"><span class="sdot" id="sdot"></span><span id="stxt"></span></div>
   <div class="layout">
     <div class="panel">
       <div class="ph"><span class="pt">產品目錄</span></div>
@@ -379,46 +379,11 @@ function saveProd(){localStorage.setItem('prods_v3',JSON.stringify(prods));}
 function savePromo(){localStorage.setItem('promos_v1',JSON.stringify(promos));}
 
 async function sync(){
-  // Show cached data immediately, then sync in background
-  if(prods.length){
-    setSS('on','上次已同步 '+prods.length+' 項產品');
-    renderCats();renderProds();
-  }
-  // Background sync
-  try{
-    const url=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=products&cachebust=${Date.now()}`;
-    const r=await fetch(url);
-    if(!r.ok) throw new Error();
-    const txt=await r.text();
-    const json=JSON.parse(txt.replace(/^[^{]*{/,'{').replace(/}[^}]*$/,'}'));
-    const cols=json.table.cols.map(c=>c.label);
-    const newProds=json.table.rows.map((row,i)=>{
-      const get=col=>{
-        const idx=cols.indexOf(col);
-        return idx>=0&&row.c[idx]&&row.c[idx].v!=null?String(row.c[idx].v):'';
-      };
-      return {
-        id:i+1,
-        name:get('產品名稱'),
-        mp:parseFloat(get('會員價'))||0,
-        op:parseFloat(get('原價'))||0,
-        pv:parseFloat(get('PV'))||0,
-        bv:parseFloat(get('BV'))||0,
-        cat:get('分類')||'其他'
-      };
-    }).filter(p=>p.name);
-    if(newProds.length){
-      prods=newProds;
-      nid=prods.length+1;
-      saveProd();
-      CATS=[...new Set(prods.map(p=>p.cat).filter(Boolean))];
-      saveCats();
-      setSS('on','已同步 '+prods.length+' 項產品');
-      renderCats();renderProds();
-    }
-  }catch(e){
-    if(!prods.length) setSS('off','無法連線，使用本機資料');
-  }
+  // No remote sync - use local data directly for instant loading
+  CATS=[...new Set(prods.map(p=>p.cat).filter(Boolean))];
+  saveCats();
+  setSS('on','產品資料已載入（共 '+prods.length+' 項）');
+  renderCats();renderProds();
 }
 
 // Parse CSV text to 2D array
